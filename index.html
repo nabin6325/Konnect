@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#070b14" />
+  <title>Konnect Solution | Staff GPS Monitoring</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.92);
+      --bg-elevated: rgba(9, 14, 28, 0.95);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --cyan: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.25), transparent 42%),
+        radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.2), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(14, 116, 144, 0.16), transparent 48%),
+        linear-gradient(180deg, #070b14 0%, #0b1120 100%);
+      padding: 16px 14px 36px;
+    }
+
+    .shell { width: 100%; max-width: 1120px; margin: 0 auto; }
+    .auth-shell { max-width: 470px; margin: 22px auto; }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      margin-bottom: 14px;
+    }
+
+    .splash-card { text-align: center; padding: 36px 22px; position: relative; overflow: hidden; }
+
+    .logo-stage {
+      position: relative;
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      animation: ringPulse 2s ease-out infinite;
+    }
+
+    .pulse-ring-2 { animation-delay: 0.7s; }
+
+    .animated-logo {
+      position: relative;
+      z-index: 2;
+      width: 82px;
+      height: 82px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, var(--accent-2), var(--cyan));
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #fff;
+      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.45);
+      animation: logoPopIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both, logoFloat 3s ease-in-out 0.9s infinite;
+    }
+
+    .splash-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; animation: textReveal 0.8s ease 0.15s both; }
+    .splash-sub {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 0 0 18px;
+      animation: textReveal 0.8s ease 0.28s both;
+    }
+
+    .progress-track {
+      width: 100%;
+      max-width: 240px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent), var(--cyan));
+      animation: loadBar 1.4s ease-in-out forwards;
+    }
+
+    @keyframes logoPopIn {
+      0% { opacity: 0; transform: scale(0.55) rotate(-10deg); }
+      70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    @keyframes ringPulse {
+      0% { opacity: 0.85; transform: scale(0.92); }
+      100% { opacity: 0; transform: scale(1.38); }
+    }
+
+    @keyframes textReveal {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes loadBar {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .brand-title { display: flex; align-items: center; gap: 10px; }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+      animation: logoFloat 3.4s ease-in-out infinite;
+    }
+
+    h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 18.5px; }
+    h3 { font-size: 15px; color: #e2e8f0; }
+
+    .sub { color: var(--muted); font-size: 13.5px; line-height: 1.5; margin: 6px 0 14px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .badge-admin { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(96, 165, 250, 0.35); }
+    .badge-staff { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(74, 222, 128, 0.32); }
+
+    .toggle-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .st-on { color: #86efac; font-weight: 800; font-size: 12px; }
+    .st-off { color: #fca5a5; font-weight: 800; font-size: 12px; }
+
+    .option-stack { display: grid; gap: 12px; }
+
+    .choice-card {
+      width: 100%;
+      text-align: left;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .choice-card:hover {
+      border-color: var(--border-strong);
+      background: rgba(15, 25, 48, 0.98);
+      transform: translateY(-1px);
+    }
+
+    .choice-card:active { transform: scale(0.99); }
+
+    .choice-name { font-size: 16px; font-weight: 700; display: block; margin-bottom: 3px; }
+    .choice-desc { font-size: 12.5px; color: var(--muted); display: block; }
+    .choice-arrow { font-size: 13.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+
+    input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .pass-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .pass-row input { margin-bottom: 0; flex: 1; }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 15px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-2), #0891b2);
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+    }
+
+    .btn-ghost {
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .btn-tab-on {
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-2), #0891b2);
+      border: 1px solid rgba(125, 211, 252, 0.5);
+    }
+
+    .btn-green { padding: 8px 11px; font-size: 12px; color: #fff; background: #16a34a; }
+    .btn-amber { padding: 8px 11px; font-size: 12px; color: #fff; background: #d97706; }
+    .btn-logout { padding: 8px 12px; font-size: 12px; color: #fff; background: rgba(220, 38, 38, 0.92); }
+    .btn-relogin { padding: 8px 12px; font-size: 12px; color: #fff; background: rgba(22, 163, 74, 0.92); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+
+    .err { color: #fca5a5; font-size: 13px; min-height: 16px; margin-bottom: 10px; }
+
+    .dash-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-line { font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .meta-line strong { color: #e2e8f0; }
+    .toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .kpi-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 18px; font-weight: 800; margin-top: 5px; color: #e0f2fe; }
+
+    .map-stage {
+      position: relative;
+      margin-top: 12px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #060b16;
+    }
+
+    .map-stage.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      margin-top: 0;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .map-top-panel {
+      background: rgba(9, 15, 30, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-hint {
+      font-size: 12px;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    #adminMap, #staffMap { height: 390px; width: 100%; z-index: 1; }
+
+    .map-stage.is-fullscreen #adminMap,
+    .map-stage.is-fullscreen #staffMap { height: 100%; flex: 1; }
+
+    .staff-row {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .area-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+
+    .area-chip {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+
+    .p-live { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(74, 222, 128, 0.35); }
+    .p-warn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.4); }
+    .p-off { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    .alarm-box {
+      background: rgba(127, 29, 29, 0.85);
+      border: 2px solid #f87171;
+      color: #fff;
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      animation: blinkAlarm 1s infinite alternate;
+    }
+
+    @keyframes blinkAlarm { from { opacity: 1; } to { opacity: 0.78; } }
+
+    .log-list { max-height: 220px; overflow-y: auto; display: grid; gap: 7px; margin-top: 10px; }
+
+    .log-entry {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ०. Location Access र Background Running Gate -->
+  <div id="accessGateScreen" class="shell auth-shell hidden">
+    <div class="card">
+      <div class="brand-row">
+        <div class="brand-title">
+          <div class="brand-mark">KS</div>
+          <div>
+            <h1>Konnect Solution</h1>
+            <div class="meta-line" style="margin-top:2px;">Location &amp; Background</div>
+          </div>
+        </div>
+        <span class="badge">GATE</span>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong>Location Access</strong>
+          <div id="locStatusText" class="st-off">OFF</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn-green btn-sm" onclick="allowLocationNow()">Allow Location</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="redirectToDeviceSettings()">Settings</button>
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <strong>Background Running</strong>
+          <div id="bgStatusText" class="st-off">OFF</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="bgToggleBtn" class="btn-green btn-sm" onclick="toggleBackgroundRunning()">Turn ON</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="redirectToDeviceSettings()">Settings</button>
+        </div>
+      </div>
+
+      <div id="gateMsg" class="err"></div>
+
+      <button type="button" class="btn-primary" onclick="checkAndAutoStartApp()">Start App</button>
+    </div>
+  </div>
+
+  <!-- १. एनिमेटेड लोगो स्क्रिन -->
+  <div id="splashScreen" class="shell auth-shell hidden">
+    <div class="card splash-card">
+      <div id="splashLogoStage" class="logo-stage">
+        <div class="pulse-ring"></div>
+        <div class="pulse-ring pulse-ring-2"></div>
+        <div class="animated-logo">KS</div>
+      </div>
+      <div class="splash-title">Konnect Solution</div>
+      <div class="splash-sub">Staff Monitoring</div>
+      <div class="progress-track">
+        <div id="splashBar" class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- २. भाषा छान्ने स्क्रिन -->
+  <div id="langScreen" class="shell auth-shell hidden">
+    <div class="card">
+      <div class="brand-row">
+        <div class="brand-title">
+          <div class="brand-mark">KS</div>
+          <div>
+            <h1>Konnect Solution</h1>
+            <div class="meta-line" style="margin-top:2px;">Staff GPS Monitoring · भाषा छान्नुहोस् / Select Language</div>
+          </div>
+        </div>
+        <button type="button" class="btn-ghost btn-sm" onclick="playSplashAnimation()">↻ Logo</button>
+      </div>
+
+      <div class="option-stack">
+        <button type="button" class="choice-card" onclick="chooseLanguageAndProceed('ne')">
+          <div>
+            <span class="choice-name">नेपाली</span>
+            <span class="choice-desc">नेपाली</span>
+          </div>
+          <span class="choice-arrow">→</span>
+        </button>
+
+        <button type="button" class="choice-card" onclick="chooseLanguageAndProceed('en')">
+          <div>
+            <span class="choice-name">English</span>
+            <span class="choice-desc">English</span>
+          </div>
+          <span class="choice-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ३. भूमिका छान्ने स्क्रिन -->
+  <div id="roleScreen" class="shell auth-shell hidden">
+    <div class="card">
+      <div class="brand-row">
+        <button type="button" id="backToLangBtn" class="btn-ghost btn-sm" onclick="backToLangScreen()">← भाषा</button>
+        <span id="currentLangBadge" class="badge">नेपाली</span>
+      </div>
+
+      <div class="brand-title" style="margin-bottom:8px;">
+        <div class="brand-mark">KS</div>
+        <div>
+          <h1 id="brandName">Konnect Solution</h1>
+          <div id="brandTagline" class="meta-line" style="margin-top:2px;">Staff GPS Monitoring</div>
+        </div>
+      </div>
+
+      <div class="option-stack">
+        <button type="button" class="choice-card" onclick="openLoginForm('ADMIN')">
+          <div>
+            <span id="adminOptionTitle" class="choice-name">एडमिन लगिन</span>
+            <span id="adminOptionDesc" class="choice-desc">1s All Staff GPS Monitor</span>
+          </div>
+          <span id="enterLabel1" class="choice-arrow">→</span>
+        </button>
+
+        <button type="button" class="choice-card" onclick="openLoginForm('STAFF')">
+          <div>
+            <span id="staffOptionTitle" class="choice-name">स्टाफ लगिन</span>
+            <span id="staffOptionDesc" class="choice-desc">1s Live Staff GPS</span>
+          </div>
+          <span id="enterLabel2" class="choice-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ४. लगइन फर्म -->
+  <div id="formScreen" class="shell auth-shell hidden">
+    <div class="card">
+      <div class="brand-row">
+        <button type="button" id="backToRoleBtn" class="btn-ghost btn-sm" onclick="backToRoleScreen()">← Back</button>
+        <span id="selectedRoleBadge" class="badge">Login</span>
+      </div>
+
+      <h2 id="formHeading">Konnect Solution</h2>
+
+      <label id="usernameLabel" for="usernameInput">Username / Staff ID</label>
+      <input type="text" id="usernameInput" placeholder="STF01 / admin" autocomplete="username" />
+
+      <label id="passwordLabel" for="passwordInput">Password</label>
+      <div class="pass-row">
+        <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password" />
+        <button type="button" id="toggleBtn" class="btn-ghost" onclick="togglePassword()">Show</button>
+      </div>
+
+      <div id="errorMsg" class="err"></div>
+
+      <button type="button" id="submitLoginBtn" class="btn-primary" onclick="submitLogin()">Login</button>
+    </div>
+  </div>
+
+  <!-- ५. स्टाफ GPS ड्यासबोर्ड (1s Live Tracking) -->
+  <div id="staffDashboard" class="shell hidden">
+    <div class="card">
+      <div class="dash-header">
+        <div>
+          <div class="brand-row" style="margin-bottom:6px;">
+            <h2 id="staffDashTitle">Konnect Solution — Staff GPS</h2>
+            <span class="badge badge-staff">1S LIVE GPS</span>
+          </div>
+          <div id="staffMeta" class="meta-line"></div>
+          <div id="staffStatusBanner" class="meta-line" style="color:#86efac; font-weight:700;">● 1s GPS &amp; Background ON</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn-green btn-sm" onclick="requestStaffGpsNow()">📡 Ping</button>
+          <button type="button" class="btn-relogin btn-sm" onclick="reloginCurrentRole()">Re-Login</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="backToRoleScreen()">Role</button>
+          <button type="button" class="btn-logout btn-sm" onclick="logoutSession()">Logout</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">LATITUDE</div><div id="stLat" class="kpi-val">--</div></div>
+        <div class="kpi-box"><div class="kpi-label">LONGITUDE</div><div id="stLng" class="kpi-val">--</div></div>
+        <div class="kpi-box"><div class="kpi-label">ACCURACY</div><div id="stAcc" class="kpi-val">--</div></div>
+        <div class="kpi-box"><div class="kpi-label">TODAY DISTANCE</div><div id="stDist" class="kpi-val">0.00 km</div></div>
+        <div class="kpi-box"><div class="kpi-label">1S PING</div><div id="stPing" class="kpi-val" style="font-size:15px; margin-top:7px;">--</div></div>
+      </div>
+
+      <div class="meta-line"><strong>Today Areas:</strong></div>
+      <div id="staffTodayAreas" class="area-chips"></div>
+
+      <div id="staffMapStage" class="map-stage">
+        <div class="map-top-panel">
+          <div class="toolbar">
+            <button type="button" id="stTabStreet" class="btn-tab-on btn-sm" onclick="setStaffMapLayer('street')">🗺️ Street</button>
+            <button type="button" id="stTabSat" class="btn-ghost btn-sm" onclick="setStaffMapLayer('satellite')">🛰️ Satellite</button>
+            <button type="button" id="stToolView" class="btn-tab-on btn-sm" onclick="setMapTool('staff', 'view')">👆 View</button>
+            <button type="button" id="stToolPin" class="btn-ghost btn-sm" onclick="setMapTool('staff', 'pin')">📍 Pin</button>
+            <button type="button" id="stToolLine" class="btn-ghost btn-sm" onclick="setMapTool('staff', 'line')">📏 Measure</button>
+            <button type="button" id="stToolCircle" class="btn-ghost btn-sm" onclick="setMapTool('staff', 'circle')">⭕ Zone</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="clearCustomMapTools('staff')">🗑️ Clear</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="centerStaffRoute()">🎯 Route</button>
+            <button type="button" id="stFsBtn" class="btn-amber btn-sm" onclick="toggleMapFullscreen('staff')">⛶ Full Screen</button>
+          </div>
+          <span id="stToolHint" class="tool-hint">Tool: View</span>
+        </div>
+        <div id="staffMap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>GPS Log</h3>
+      <div id="staffLogList" class="log-list"></div>
+    </div>
+  </div>
+
+  <!-- ६. एडमिन GPS ड्यासबोर्ड (1s All Staff Monitor) -->
+  <div id="adminDashboard" class="shell hidden">
+    <div id="alarmBanner" class="alarm-box hidden">
+      <div>
+        <strong>🚨 GPS ALERT</strong>
+        <div id="alarmDetail" style="font-size:13px; margin-top:3px;"></div>
+      </div>
+      <button type="button" class="btn-amber btn-sm" onclick="stopAlarmSiren()">🔕 Stop</button>
+    </div>
+
+    <div class="card">
+      <div class="dash-header">
+        <div>
+          <div class="brand-row" style="margin-bottom:6px;">
+            <h2 id="adminDashTitle">Konnect Solution — Admin GPS</h2>
+            <span class="badge badge-admin">1S MONITOR</span>
+          </div>
+          <div id="adminMeta" class="meta-line"></div>
+          <div id="adminStreamTick" class="meta-line" style="color:#7dd3fc; font-weight:700;">● 1s Live GPS Stream: Active</div>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="sirenBtn" class="btn-ghost btn-sm" onclick="toggleAlarmSiren()">🔊 Siren: ON</button>
+          <button type="button" class="btn-green btn-sm" onclick="simulateStaffMovement()">🛰️ Area Sim</button>
+          <button type="button" class="btn-relogin btn-sm" onclick="reloginCurrentRole()">Re-Login</button>
+          <button type="button" class="btn-ghost btn-sm" onclick="backToRoleScreen()">Role</button>
+          <button type="button" class="btn-logout btn-sm" onclick="logoutSession()">Logout</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box"><div class="kpi-label">TOTAL STAFF</div><div class="kpi-val">20</div></div>
+        <div class="kpi-box"><div class="kpi-label">ACTIVE GPS</div><div id="admActiveCount" class="kpi-val" style="color:#86efac;">0</div></div>
+        <div class="kpi-box"><div class="kpi-label">ALERTS / BG</div><div id="admAlertCount" class="kpi-val" style="color:#fca5a5;">0</div></div>
+        <div class="kpi-box"><div class="kpi-label">TODAY TOTAL DIST</div><div id="admTotalDist" class="kpi-val" style="color:#7dd3fc;">0.00 km</div></div>
+      </div>
+
+      <div id="adminMapStage" class="map-stage">
+        <div class="map-top-panel">
+          <div class="toolbar">
+            <button type="button" id="admTabStreet" class="btn-tab-on btn-sm" onclick="setAdminMapLayer('street')">🗺️ Street</button>
+            <button type="button" id="admTabSat" class="btn-ghost btn-sm" onclick="setAdminMapLayer('satellite')">🛰️ Satellite</button>
+            <button type="button" id="admToolView" class="btn-tab-on btn-sm" onclick="setMapTool('admin', 'view')">👆 View</button>
+            <button type="button" id="admToolPin" class="btn-ghost btn-sm" onclick="setMapTool('admin', 'pin')">📍 Pin</button>
+            <button type="button" id="admToolLine" class="btn-ghost btn-sm" onclick="setMapTool('admin', 'line')">📏 Measure</button>
+            <button type="button" id="admToolCircle" class="btn-ghost btn-sm" onclick="setMapTool('admin', 'circle')">⭕ Zone</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="clearCustomMapTools('admin')">🗑️ Clear</button>
+            <button type="button" class="btn-ghost btn-sm" onclick="fitAllAdminPins()">🎯 Fit All</button>
+            <button type="button" id="admFsBtn" class="btn-amber btn-sm" onclick="toggleMapFullscreen('admin')">⛶ Full Screen</button>
+          </div>
+          <div class="toolbar">
+            <span id="admToolHint" class="tool-hint">Tool: View</span>
+            <select id="filterMode" style="width:auto; margin-bottom:0; padding:6px 10px; font-size:12px;" onchange="renderAdminList()">
+              <option value="ALL">All Staff (20)</option>
+              <option value="ACTIVE">Active GPS</option>
+              <option value="ALERT">Alert / BG / Off</option>
+            </select>
+          </div>
+        </div>
+        <div id="adminMap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1s Live Staff Locations &amp; Today Areas (STF01 – STF20)</h3>
+      <input type="text" id="staffSearch" placeholder="Search STF01 / Area..." oninput="renderAdminList()" />
+      <div id="adminStaffList"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const LANG_KEY = "konnect_gps_lang_v1";
+    const SESSION_KEY = "konnect_gps_session_v1";
+    const FLEET_KEY = "konnect_gps_fleet_v3";
+    const BG_KEY = "konnect_gps_bg_running_v1";
+    const CHANNEL_NAME = "konnect_solution_gps_channel_v3";
+
+    const AREA_SECTORS = [
+      { name: "Naya Bazar / Chipledhunga", lat: 28.2145, lng: 83.9885 },
+      { name: "Parsyang / Bagar", lat: 28.2350, lng: 83.9830 },
+      { name: "Mahendrapul / Prithvi Chowk", lat: 28.2096, lng: 83.9856 },
+      { name: "Lakeside / Hallanchowk", lat: 28.2085, lng: 83.9595 },
+      { name: "Amarsingh / Ramghat", lat: 28.2130, lng: 84.0010 }
+    ];
+
+    const I18N = {
+      ne: {
+        htmlLang: "ne",
+        langBadge: "नेपाली",
+        backToLangBtn: "← भाषा",
+        brandName: "Konnect Solution",
+        brandTagline: "Staff GPS Monitoring",
+        adminOptionTitle: "एडमिन लगिन",
+        staffOptionTitle: "स्टाफ लगिन",
+        formHeadingAdmin: "Konnect Solution — एडमिन",
+        formHeadingStaff: "Konnect Solution — स्टाफ",
+        showBtn: "Show",
+        hideBtn: "Hide",
+        submitLoginBtn: "Login",
+        errUser: "Username / Staff ID",
+        errPass: "Password",
+        adminBadge: "Admin",
+        staffBadge: "Staff",
+        adminDashTitle: "Konnect Solution — Admin 1s GPS",
+        staffDashTitle: "Konnect Solution — Staff 1s GPS",
+        userText: "User",
+        timeText: "Time"
+      },
+      en: {
+        htmlLang: "en",
+        langBadge: "English",
+        backToLangBtn: "← Lang",
+        brandName: "Konnect Solution",
+        brandTagline: "Staff GPS Monitoring",
+        adminOptionTitle: "Admin Login",
+        staffOptionTitle: "Staff Login",
+        formHeadingAdmin: "Konnect Solution — Admin",
+        formHeadingStaff: "Konnect Solution — Staff",
+        showBtn: "Show",
+        hideBtn: "Hide",
+        submitLoginBtn: "Login",
+        errUser: "Username / Staff ID",
+        errPass: "Password",
+        adminBadge: "Admin",
+        staffBadge: "Staff",
+        adminDashTitle: "Konnect Solution — Admin 1s GPS",
+        staffDashTitle: "Konnect Solution — Staff 1s GPS",
+        userText: "User",
+        timeText: "Time"
+      }
+    };
+
+    const bus = ("BroadcastChannel" in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    let currentLang = "ne";
+    let currentRole = "";
+    let splashTimer = null;
+    let fleet = loadFleet();
+
+    let locationOn = false;
+    let backgroundOn = loadBgState();
+    let latestCoords = null;
+    let wakeLockObj = null;
+
+    let activeTool = "view";
+    let customLayers = { staff: [], admin: [] };
+    let measurePoints = { staff: [], admin: [] };
+    let measureLine = { staff: null, admin: null };
+
+    let staffMap = null, staffStreet = null, staffSat = null, staffMarker = null, staffPolyline = null;
+    let staffWatchId = null, staffSecondLoopId = null;
+
+    let adminMap = null, adminStreet = null, adminSat = null, adminMarkers = {}, adminPolylines = {};
+    let adminSecondLoopId = null;
+
+    let sirenOn = true, sirenTimer = null, audioCtx = null, prevLiveState = {};
+
+    function loadBgState() {
+      try { return localStorage.getItem(BG_KEY) === "1"; } catch (e) { return false; }
+    }
+
+    function saveBgState(val) {
+      try { localStorage.setItem(BG_KEY, val ? "1" : "0"); } catch (e) {}
+    }
+
+    async function acquireWakeLock() {
+      try {
+        if ("wakeLock" in navigator && backgroundOn) {
+          wakeLockObj = await navigator.wakeLock.request("screen");
+        }
+      } catch (e) {}
+    }
+
+    function renderAccessGate() {
+      const locEl = document.getElementById("locStatusText");
+      const bgEl = document.getElementById("bgStatusText");
+      const bgBtn = document.getElementById("bgToggleBtn");
+
+      if (locEl) {
+        locEl.textContent = locationOn ? "ON" : "OFF";
+        locEl.className = locationOn ? "st-on" : "st-off";
+      }
+      if (bgEl) {
+        bgEl.textContent = backgroundOn ? "ON" : "OFF";
+        bgEl.className = backgroundOn ? "st-on" : "st-off";
+      }
+      if (bgBtn) {
+        bgBtn.textContent = backgroundOn ? "Turn OFF" : "Turn ON";
+      }
+    }
+
+    function probeLocation() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) { locationOn = false; resolve(false); return; }
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            locationOn = true;
+            latestCoords = {
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+              acc: Math.round(pos.coords.accuracy || 10)
+            };
+            resolve(true);
+          },
+          () => { locationOn = false; resolve(false); },
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+        );
+      });
+    }
+
+    async function allowLocationNow() {
+      if (!navigator.geolocation) {
+        locationOn = false;
+        renderAccessGate();
+        return false;
+      }
+      return new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            locationOn = true;
+            latestCoords = {
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+              acc: Math.round(pos.coords.accuracy || 10)
+            };
+            renderAccessGate();
+            document.getElementById("gateMsg").textContent = "";
+            if (locationOn && backgroundOn) checkAndAutoStartApp();
+            resolve(true);
+          },
+          () => {
+            locationOn = false;
+            renderAccessGate();
+            document.getElementById("gateMsg").textContent = "Location OFF";
+            resolve(false);
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        );
+      });
+    }
+
+    async function toggleBackgroundRunning() {
+      backgroundOn = !backgroundOn;
+      saveBgState(backgroundOn);
+      if (backgroundOn) {
+        await acquireWakeLock();
+        if ("Notification" in window && Notification.permission === "default") {
+          try { await Notification.requestPermission(); } catch (e) {}
+        }
+      }
+      renderAccessGate();
+      document.getElementById("gateMsg").textContent = "";
+      if (locationOn && backgroundOn) checkAndAutoStartApp();
+    }
+
+    function redirectToDeviceSettings() {
+      const ua = navigator.userAgent || "";
+      if (/android/i.test(ua)) {
+        window.location.href = "intent://#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
+        return;
+      }
+      document.getElementById("gateMsg").textContent = "Settings -> Location / Site Settings -> Allow";
+    }
+
+    function showAccessGate() {
+      stopTrackingLoops();
+      hideAllScreens();
+      document.getElementById("accessGateScreen").classList.remove("hidden");
+      renderAccessGate();
+    }
+
+    async function checkAndAutoStartApp() {
+      if (!locationOn) await probeLocation();
+      renderAccessGate();
+      if (locationOn && backgroundOn) {
+        await acquireWakeLock();
+        playSplashAnimation();
+      } else {
+        showAccessGate();
+      }
+    }
+
+    function detectAreaName(lat, lng) {
+      let best = AREA_SECTORS[0];
+      let minD = Infinity;
+      AREA_SECTORS.forEach(sec => {
+        const d = haversineKm([lat, lng], [sec.lat, sec.lng]);
+        if (d < minD) { minD = d; best = sec; }
+      });
+      return `${best.name} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    }
+
+    function recordAreaVisit(staffObj, lat, lng) {
+      const label = detectAreaName(lat, lng);
+      const stamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      staffObj.visitedAreas = Array.isArray(staffObj.visitedAreas) ? staffObj.visitedAreas : [];
+      const last = staffObj.visitedAreas[staffObj.visitedAreas.length - 1];
+      if (!last || last.area !== label) {
+        staffObj.visitedAreas.push({ area: label, time: stamp });
+        if (staffObj.visitedAreas.length > 15) staffObj.visitedAreas.shift();
+      }
+    }
+
+    function haversineKm(a, b) {
+      const R = 6371;
+      const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+      const dLon = ((b[1] - a[1]) * Math.PI) / 180;
+      const x =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((a[0] * Math.PI) / 180) *
+          Math.cos((b[0] * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+    }
+
+    function computeTrailKm(trail) {
+      if (!Array.isArray(trail) || trail.length < 2) return 0;
+      let total = 0;
+      for (let i = 1; i < trail.length; i++) total += haversineKm(trail[i - 1], trail[i]);
+      return total;
+    }
+
+    function createInitialFleet() {
+      const nowMs = Date.now();
+      const list = [];
+      for (let i = 1; i <= 20; i++) {
+        const no = String(i).padStart(2, "0");
+        const sec = AREA_SECTORS[i % AREA_SECTORS.length];
+        const lat = Number((sec.lat + ((i % 4) - 1.5) * 0.0012).toFixed(6));
+        const lng = Number((sec.lng + ((i % 3) - 1) * 0.0014).toFixed(6));
+        const startPt = [Number((lat - 0.002).toFixed(6)), Number((lng - 0.002).toFixed(6))];
+        const trail = [startPt, [lat, lng]];
+        list.push({
+          id: "STF" + no,
+          name: "Field Staff " + no,
+          active: false,
+          bgLeft: false,
+          locError: false,
+          lat,
+          lng,
+          accuracy: 10,
+          distanceKm: Number(computeTrailKm(trail).toFixed(2)),
+          lastUpdatedAt: nowMs,
+          ping: "Standby",
+          trail,
+          visitedAreas: [
+            { area: detectAreaName(startPt[0], startPt[1]), time: "09:15 AM" },
+            { area: detectAreaName(lat, lng), time: "Today" }
+          ],
+          logs: ["Initialized"]
+        });
+      }
+      return list;
+    }
+
+    function loadFleet() {
+      try {
+        const raw = localStorage.getItem(FLEET_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === 20) return parsed;
+        }
+      } catch (e) {}
+      const init = createInitialFleet();
+      saveFleet(init, false);
+      return init;
+    }
+
+    function saveFleet(next = fleet, broadcast = true) {
+      try { localStorage.setItem(FLEET_KEY, JSON.stringify(next)); } catch (e) {}
+      if (broadcast && bus) {
+        try { bus.postMessage({ type: "GPS_1S_TICK", at: Date.now() }); } catch (e) {}
+      }
+    }
+
+    if (bus) {
+      bus.onmessage = () => {
+        fleet = loadFleet();
+        const ses = getSession();
+        if (ses && ses.role === "ADMIN") checkAdminAlarmsAndRender();
+      };
+    }
+
+    window.addEventListener("storage", e => {
+      if (e.key === FLEET_KEY) {
+        fleet = loadFleet();
+        const ses = getSession();
+        if (ses && ses.role === "ADMIN") checkAdminAlarmsAndRender();
+      }
+    });
+
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; }
+    }
+
+    function t() { return I18N[currentLang] || I18N.ne; }
+
+    function applyTranslations() {
+      const tr = t();
+      document.documentElement.lang = tr.htmlLang;
+      document.getElementById("currentLangBadge").textContent = tr.langBadge;
+      document.getElementById("backToLangBtn").textContent = tr.backToLangBtn;
+      document.getElementById("brandName").textContent = tr.brandName;
+      document.getElementById("brandTagline").textContent = tr.brandTagline;
+      document.getElementById("adminOptionTitle").textContent = tr.adminOptionTitle;
+      document.getElementById("staffOptionTitle").textContent = tr.staffOptionTitle;
+
+      const badge = document.getElementById("selectedRoleBadge");
+      if (currentRole === "ADMIN") {
+        badge.textContent = tr.adminBadge;
+        badge.className = "badge badge-admin";
+        document.getElementById("formHeading").textContent = tr.formHeadingAdmin;
+      } else if (currentRole === "STAFF") {
+        badge.textContent = tr.staffBadge;
+        badge.className = "badge badge-staff";
+        document.getElementById("formHeading").textContent = tr.formHeadingStaff;
+      }
+
+      document.getElementById("toggleBtn").textContent =
+        document.getElementById("passwordInput").type === "password" ? tr.showBtn : tr.hideBtn;
+      document.getElementById("submitLoginBtn").textContent = tr.submitLoginBtn;
+      document.getElementById("adminDashTitle").textContent = tr.adminDashTitle;
+      document.getElementById("staffDashTitle").textContent = tr.staffDashTitle;
+
+      const ses = getSession();
+      if (ses && ses.username && ses.role) {
+        const metaText = `${tr.userText}: <strong>${escapeHtml(ses.username)}</strong> · ${tr.timeText}: <strong>${escapeHtml(ses.loggedInAt || "")}</strong>`;
+        if (ses.role === "ADMIN") document.getElementById("adminMeta").innerHTML = metaText;
+        else document.getElementById("staffMeta").innerHTML = metaText;
+      }
+    }
+
+    function hideAllScreens() {
+      ["accessGateScreen", "splashScreen", "langScreen", "roleScreen", "formScreen", "staffDashboard", "adminDashboard"]
+        .forEach(id => document.getElementById(id).classList.add("hidden"));
+    }
+
+    function stopTrackingLoops() {
+      if (staffWatchId !== null && navigator.geolocation) { navigator.geolocation.clearWatch(staffWatchId); staffWatchId = null; }
+      if (staffSecondLoopId !== null) { clearInterval(staffSecondLoopId); staffSecondLoopId = null; }
+      if (adminSecondLoopId !== null) { clearInterval(adminSecondLoopId); adminSecondLoopId = null; }
+      stopAlarmSiren();
+    }
+
+    function playSplashAnimation() {
+      if (!locationOn || !backgroundOn) { showAccessGate(); return; }
+      stopTrackingLoops();
+      if (splashTimer) clearTimeout(splashTimer);
+      hideAllScreens();
+      document.getElementById("splashScreen").classList.remove("hidden");
+
+      const stage = document.getElementById("splashLogoStage");
+      const bar = document.getElementById("splashBar");
+      stage.style.animation = "none";
+      bar.style.animation = "none";
+      void stage.offsetWidth;
+      void bar.offsetWidth;
+      stage.style.animation = "logoPopIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both";
+      bar.style.animation = "loadBar 1.4s ease-in-out forwards";
+
+      splashTimer = setTimeout(() => {
+        const savedSes = getSession();
+        if (savedSes && savedSes.username && savedSes.role) {
+          openRoleDashboard(savedSes);
+          return;
+        }
+        hideAllScreens();
+        document.getElementById("langScreen").classList.remove("hidden");
+      }, 1450);
+    }
+
+    function chooseLanguageAndProceed(lang) {
+      if (!locationOn || !backgroundOn) { showAccessGate(); return; }
+      currentLang = lang === "en" ? "en" : "ne";
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+      applyTranslations();
+      hideAllScreens();
+      document.getElementById("roleScreen").classList.remove("hidden");
+    }
+
+    function backToLangScreen() { stopTrackingLoops(); hideAllScreens(); document.getElementById("langScreen").classList.remove("hidden"); }
+
+    function openLoginForm(roleKey) {
+      if (!locationOn || !backgroundOn) { showAccessGate(); return; }
+      stopTrackingLoops();
+      currentRole = roleKey;
+      hideAllScreens();
+      document.getElementById("formScreen").classList.remove("hidden");
+      document.getElementById("usernameInput").value = roleKey === "STAFF" ? "STF01" : "admin";
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("errorMsg").textContent = "";
+      applyTranslations();
+      document.getElementById("passwordInput").focus();
+    }
+
+    function backToRoleScreen() { stopTrackingLoops(); hideAllScreens(); document.getElementById("roleScreen").classList.remove("hidden"); }
+
+    function togglePassword() {
+      const input = document.getElementById("passwordInput");
+      const btn = document.getElementById("toggleBtn");
+      const tr = t();
+      input.type = input.type === "password" ? "text" : "password";
+      btn.textContent = input.type === "password" ? tr.showBtn : tr.hideBtn;
+    }
+
+    function notifySystem(title, body) {
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(title, { body, tag: "konnect-gps-alert", renotify: true });
+        }
+      } catch (e) {}
+    }
+
+    async function submitLogin() {
+      if (!locationOn) await probeLocation();
+      if (!locationOn || !backgroundOn) { showAccessGate(); return; }
+
+      const username = document.getElementById("usernameInput").value.trim();
+      const password = document.getElementById("passwordInput").value.trim();
+      const errEl = document.getElementById("errorMsg");
+      const tr = t();
+      if (!username) { errEl.textContent = tr.errUser; return; }
+      if (!password) { errEl.textContent = tr.errPass; return; }
+      errEl.textContent = "";
+
+      const matchedStaff = fleet.find(s => s.id.toLowerCase() === username.toLowerCase());
+      const sessionData = {
+        role: currentRole,
+        username,
+        staffId: currentRole === "STAFF" ? (matchedStaff ? matchedStaff.id : "STF01") : null,
+        loggedInAt: new Date().toLocaleTimeString()
+      };
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData)); } catch (e) {}
+      openRoleDashboard(sessionData);
+    }
+
+    function openRoleDashboard(sessionData) {
+      if (!locationOn || !backgroundOn) { showAccessGate(); return; }
+      currentRole = sessionData.role;
+      applyTranslations();
+      hideAllScreens();
+      if (sessionData.role === "ADMIN") {
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        initAdminGpsDashboard();
+      } else {
+        document.getElementById("staffDashboard").classList.remove("hidden");
+        initStaffGpsDashboard(sessionData.staffId || "STF01");
+      }
+    }
+
+    function toggleMapFullscreen(scope) {
+      const stageId = scope === "admin" ? "adminMapStage" : "staffMapStage";
+      const btnId = scope === "admin" ? "admFsBtn" : "stFsBtn";
+      const stage = document.getElementById(stageId);
+      const btn = document.getElementById(btnId);
+      const nowFs = !stage.classList.contains("is-fullscreen");
+      stage.classList.toggle("is-fullscreen", nowFs);
+      if (btn) btn.textContent = nowFs ? "✕ Exit Full Screen" : "⛶ Full Screen";
+      setTimeout(() => {
+        if (scope === "admin" && adminMap) adminMap.invalidateSize();
+        if (scope === "staff" && staffMap) staffMap.invalidateSize();
+      }, 120);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        ["adminMapStage", "staffMapStage"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el && el.classList.contains("is-fullscreen")) el.classList.remove("is-fullscreen");
+        });
+        if (document.getElementById("admFsBtn")) document.getElementById("admFsBtn").textContent = "⛶ Full Screen";
+        if (document.getElementById("stFsBtn")) document.getElementById("stFsBtn").textContent = "⛶ Full Screen";
+        adminMap?.invalidateSize();
+        staffMap?.invalidateSize();
+      }
+    });
+
+    function setMapTool(scope, tool) {
+      activeTool = tool;
+      measurePoints[scope] = [];
+      if (measureLine[scope] && (scope === "admin" ? adminMap : staffMap)) {
+        (scope === "admin" ? adminMap : staffMap).removeLayer(measureLine[scope]);
+        measureLine[scope] = null;
+      }
+
+      const prefix = scope === "admin" ? "admTool" : "stTool";
+      ["view", "pin", "line", "circle"].forEach(tKey => {
+        const cap = tKey.charAt(0).toUpperCase() + tKey.slice(1);
+        const btn = document.getElementById(prefix + cap);
+        if (btn) btn.className = tKey === tool ? "btn-tab-on btn-sm" : "btn-ghost btn-sm";
+      });
+
+      const hintMap = {
+        view: "Tool: View",
+        pin: "Tool: Pin",
+        line: "Tool: Measure",
+        circle: "Tool: Zone"
+      };
+      const hintEl = document.getElementById(scope === "admin" ? "admToolHint" : "stToolHint");
+      if (hintEl) hintEl.textContent = hintMap[tool] || hintMap.view;
+    }
+
+    function bindMapTools(map, scope) {
+      map.on("click", e => {
+        if (activeTool === "view") return;
+        const { lat, lng } = e.latlng;
+        if (activeTool === "pin") {
+          const m = L.marker([lat, lng]).addTo(map).bindPopup(`${lat.toFixed(5)}, ${lng.toFixed(5)}`).openPopup();
+          customLayers[scope].push(m);
+        } else if (activeTool === "circle") {
+          const c = L.circle([lat, lng], { radius: 220, color: "#38bdf8", fillColor: "#2563eb", fillOpacity: 0.22 }).addTo(map);
+          c.bindPopup(`220m · ${lat.toFixed(5)}, ${lng.toFixed(5)}`).openPopup();
+          customLayers[scope].push(c);
+        } else if (activeTool === "line") {
+          measurePoints[scope].push([lat, lng]);
+          if (measureLine[scope]) map.removeLayer(measureLine[scope]);
+          measureLine[scope] = L.polyline(measurePoints[scope], { color: "#f59e0b", weight: 4, dashArray: "6 6" }).addTo(map);
+          customLayers[scope].push(measureLine[scope]);
+          const km = computeTrailKm(measurePoints[scope]);
+          const distText = km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`;
+          measureLine[scope].bindPopup(`<b>${distText}</b>`).openPopup();
+        }
+      });
+    }
+
+    function clearCustomMapTools(scope) {
+      const map = scope === "admin" ? adminMap : staffMap;
+      if (!map) return;
+      (customLayers[scope] || []).forEach(layer => {
+        try { map.removeLayer(layer); } catch (e) {}
+      });
+      customLayers[scope] = [];
+      measurePoints[scope] = [];
+      measureLine[scope] = null;
+    }
+
+    function appendStaffLog(staffObj, text) {
+      const stamp = new Date().toLocaleTimeString();
+      staffObj.logs = [`[${stamp}] ${text}`, ...(staffObj.logs || [])].slice(0, 25);
+    }
+
+    function initStaffGpsDashboard(staffId) {
+      fleet = loadFleet();
+      const s = fleet.find(x => x.id === staffId) || fleet[0];
+      if (latestCoords) {
+        s.lat = latestCoords.lat;
+        s.lng = latestCoords.lng;
+        s.accuracy = latestCoords.acc;
+      }
+      s.active = true;
+      s.bgLeft = document.hidden;
+      s.locError = false;
+      s.lastUpdatedAt = Date.now();
+      s.ping = new Date().toLocaleTimeString();
+      recordAreaVisit(s, s.lat, s.lng);
+      appendStaffLog(s, "1s GPS started");
+      saveFleet(fleet, true);
+
+      setupStaffMap(s);
+      renderStaffMetrics(s);
+      requestStaffGpsNow();
+
+      staffWatchId = navigator.geolocation
+        ? navigator.geolocation.watchPosition(
+            pos => handleStaffPosition(s.id, pos),
+            err => handleStaffGpsError(s.id, err),
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+          )
+        : null;
+
+      staffSecondLoopId = setInterval(() => {
+        if (!backgroundOn) { showAccessGate(); return; }
+        acquireWakeLock();
+        fleet = loadFleet();
+        const cur = fleet.find(x => x.id === s.id);
+        if (!cur) return;
+        cur.bgLeft = document.hidden;
+        cur.active = !cur.locError;
+        cur.lastUpdatedAt = Date.now();
+        cur.ping = new Date().toLocaleTimeString() + (document.hidden ? " (BG)" : " (1s)");
+        saveFleet(fleet, true);
+        renderStaffMetrics(cur);
+        updateStaffMapVisuals(cur);
+      }, 1000);
+    }
+
+    function requestStaffGpsNow() {
+      const ses = getSession();
+      const id = (ses && ses.staffId) || "STF01";
+      if (!navigator.geolocation) { handleStaffGpsError(id, { message: "OFF" }); return; }
+      navigator.geolocation.getCurrentPosition(
+        pos => handleStaffPosition(id, pos),
+        err => handleStaffGpsError(id, err),
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+      );
+    }
+
+    function handleStaffPosition(staffId, pos) {
+      locationOn = true;
+      fleet = loadFleet();
+      const s = fleet.find(x => x.id === staffId);
+      if (!s) return;
+
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const acc = Math.round(pos.coords.accuracy || 10);
+
+      const lastPt = Array.isArray(s.trail) && s.trail.length ? s.trail[s.trail.length - 1] : [lat, lng];
+      const moved = haversineKm(lastPt, [lat, lng]);
+      if (!Array.isArray(s.trail) || s.trail.length === 0) s.trail = [[lat, lng]];
+      else if (moved >= 0.0005) {
+        s.trail.push([lat, lng]);
+        if (s.trail.length > 300) s.trail.shift();
+      }
+
+      s.lat = lat;
+      s.lng = lng;
+      s.accuracy = acc;
+      s.distanceKm = Number(computeTrailKm(s.trail).toFixed(2));
+      s.locError = false;
+      s.bgLeft = document.hidden;
+      s.active = true;
+      s.lastUpdatedAt = Date.now();
+      s.ping = new Date().toLocaleTimeString() + (document.hidden ? " (BG)" : " (1s)");
+      recordAreaVisit(s, lat, lng);
+      appendStaffLog(s, detectAreaName(lat, lng));
+      saveFleet(fleet, true);
+
+      updateStaffMapVisuals(s);
+      renderStaffMetrics(s);
+    }
+
+    function handleStaffGpsError(staffId) {
+      locationOn = false;
+      fleet = loadFleet();
+      const s = fleet.find(x => x.id === staffId);
+      if (!s) return;
+      s.locError = true;
+      s.active = false;
+      s.lastUpdatedAt = Date.now();
+      s.ping = new Date().toLocaleTimeString() + " (OFF)";
+      saveFleet(fleet, true);
+      notifySystem("Konnect Solution", `${s.id} Location OFF`);
+      showAccessGate();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && backgroundOn) acquireWakeLock();
+      const ses = getSession();
+      if (!ses || ses.role !== "STAFF") return;
+      fleet = loadFleet();
+      const s = fleet.find(x => x.id === (ses.staffId || "STF01"));
+      if (!s) return;
+      s.bgLeft = document.hidden;
+      s.lastUpdatedAt = Date.now();
+      s.ping = new Date().toLocaleTimeString() + (document.hidden ? " (BG)" : " (1s)");
+      appendStaffLog(s, document.hidden ? "BG" : "FG");
+      saveFleet(fleet, true);
+      renderStaffMetrics(s);
+    });
+
+    function renderStaffMetrics(s) {
+      document.getElementById("stLat").textContent = s.lat.toFixed(6);
+      document.getElementById("stLng").textContent = s.lng.toFixed(6);
+      document.getElementById("stAcc").textContent = `±${s.accuracy}m`;
+      document.getElementById("stDist").textContent = `${Number(s.distanceKm || 0).toFixed(2)} km`;
+      document.getElementById("stPing").textContent = s.ping;
+
+      document.getElementById("staffTodayAreas").innerHTML = (s.visitedAreas || [])
+        .map(v => `<span class="area-chip">📍 ${escapeHtml(v.area)} (${escapeHtml(v.time)})</span>`)
+        .join("");
+
+      const banner = document.getElementById("staffStatusBanner");
+      banner.textContent = s.bgLeft ? "● 1s Background Running ON" : "● 1s GPS & Background ON";
+      banner.style.color = "#86efac";
+
+      document.getElementById("staffLogList").innerHTML = (s.logs || [])
+        .map(line => `<div class="log-entry">${escapeHtml(line)}</div>`)
+        .join("");
+    }
+
+    function setupStaffMap(s) {
+      if (typeof L === "undefined") return;
+      if (staffMap) { staffMap.remove(); staffMap = null; }
+      customLayers.staff = [];
+      staffStreet = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM", maxZoom: 19 });
+      staffSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "© Esri", maxZoom: 19 });
+      staffMap = L.map("staffMap", { center: [s.lat, s.lng], zoom: 15, layers: [staffStreet] });
+      staffMarker = L.marker([s.lat, s.lng]).addTo(staffMap).bindPopup(`<b>${s.id}</b> — ${s.name}`);
+      staffPolyline = L.polyline(s.trail || [[s.lat, s.lng]], { color: "#38bdf8", weight: 4 }).addTo(staffMap);
+      bindMapTools(staffMap, "staff");
+      setMapTool("staff", "view");
+    }
+
+    function updateStaffMapVisuals(s) {
+      if (!staffMap || !staffMarker || !staffPolyline) return;
+      staffMarker.setLatLng([s.lat, s.lng]).bindPopup(`<b>${s.id}</b><br>${detectAreaName(s.lat, s.lng)}<br>${s.ping}`);
+      staffPolyline.setLatLngs(s.trail || [[s.lat, s.lng]]);
+      if (activeTool === "view") staffMap.panTo([s.lat, s.lng]);
+    }
+
+    function setStaffMapLayer(mode) {
+      if (!staffMap) return;
+      const isSat = mode === "satellite";
+      document.getElementById("stTabSat").className = isSat ? "btn-tab-on btn-sm" : "btn-ghost btn-sm";
+      document.getElementById("stTabStreet").className = !isSat ? "btn-tab-on btn-sm" : "btn-ghost btn-sm";
+      if (isSat) {
+        if (staffMap.hasLayer(staffStreet)) staffMap.removeLayer(staffStreet);
+        if (!staffMap.hasLayer(staffSat)) staffMap.addLayer(staffSat);
+      } else {
+        if (staffMap.hasLayer(staffSat)) staffMap.removeLayer(staffSat);
+        if (!staffMap.hasLayer(staffStreet)) staffMap.addLayer(staffStreet);
+      }
+    }
+
+    function centerStaffRoute() {
+      if (!staffMap || !staffPolyline) return;
+      const latlngs = staffPolyline.getLatLngs();
+      if (latlngs.length > 1) staffMap.fitBounds(staffPolyline.getBounds(), { padding: [24, 24] });
+      else if (latlngs.length === 1) staffMap.setView(latlngs[0], 16);
+    }
+
+    function beepSiren() {
+      if (!sirenOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+      } catch (e) {}
+    }
+
+    function triggerAdminAlarm(alertStaffList) {
+      const names = alertStaffList.map(x => `${x.id}`).join(", ");
+      document.getElementById("alarmDetail").textContent = names;
+      document.getElementById("alarmBanner").classList.remove("hidden");
+      notifySystem("Konnect Solution", names);
+      if (!sirenTimer && sirenOn) { beepSiren(); sirenTimer = setInterval(beepSiren, 1400); }
+    }
+
+    function stopAlarmSiren() {
+      if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+      document.getElementById("alarmBanner").classList.add("hidden");
+    }
+
+    function toggleAlarmSiren() {
+      sirenOn = !sirenOn;
+      document.getElementById("sirenBtn").textContent = sirenOn ? "🔊 Siren: ON" : "🔇 Siren: OFF";
+      if (!sirenOn && sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+    }
+
+    function initAdminGpsDashboard() {
+      fleet = loadFleet();
+      prevLiveState = {};
+      fleet.forEach(s => { prevLiveState[s.id] = Boolean(s.active && !s.locError); });
+
+      setupAdminMap();
+      renderAdminList();
+
+      adminSecondLoopId = setInterval(() => {
+        if (!backgroundOn) { showAccessGate(); return; }
+        fleet = loadFleet();
+        const tickEl = document.getElementById("adminStreamTick");
+        if (tickEl) tickEl.textContent = `● 1s Live GPS Stream: ${new Date().toLocaleTimeString()}`;
+        checkAdminAlarmsAndRender();
+      }, 1000);
+    }
+
+    function checkAdminAlarmsAndRender() {
+      const dropped = [];
+      fleet.forEach(s => {
+        const nowLive = Boolean(s.active && !s.locError);
+        if (prevLiveState[s.id] === true && !nowLive) dropped.push(s);
+        prevLiveState[s.id] = nowLive;
+      });
+      if (dropped.length > 0) triggerAdminAlarm(dropped);
+      renderAdminList();
+    }
+
+    function setupAdminMap() {
+      if (typeof L === "undefined") return;
+      if (adminMap) { adminMap.remove(); adminMap = null; adminMarkers = {}; adminPolylines = {}; }
+      customLayers.admin = [];
+      adminStreet = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM", maxZoom: 19 });
+      adminSat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "© Esri", maxZoom: 19 });
+      adminMap = L.map("adminMap", { center: [28.2140, 83.9850], zoom: 13, layers: [adminStreet] });
+      bindMapTools(adminMap, "admin");
+      setMapTool("admin", "view");
+      syncAdminMapOverlays();
+    }
+
+    function setAdminMapLayer(mode) {
+      if (!adminMap) return;
+      const isSat = mode === "satellite";
+      document.getElementById("admTabSat").className = isSat ? "btn-tab-on btn-sm" : "btn-ghost btn-sm";
+      document.getElementById("admTabStreet").className = !isSat ? "btn-tab-on btn-sm" : "btn-ghost btn-sm";
+      if (isSat) {
+        if (adminMap.hasLayer(adminStreet)) adminMap.removeLayer(adminStreet);
+        if (!adminMap.hasLayer(adminSat)) adminMap.addLayer(adminSat);
+      } else {
+        if (adminMap.hasLayer(adminSat)) adminMap.removeLayer(adminSat);
+        if (!adminMap.hasLayer(adminStreet)) adminMap.addLayer(adminStreet);
+      }
+    }
+
+    function fitAllAdminPins() {
+      if (!adminMap || fleet.length === 0) return;
+      adminMap.fitBounds(L.latLngBounds(fleet.map(s => [s.lat, s.lng])), { padding: [24, 24] });
+    }
+
+    function syncAdminMapOverlays() {
+      if (!adminMap) return;
+      const nowMs = Date.now();
+      fleet.forEach((s, idx) => {
+        const ageSec = s.lastUpdatedAt ? Math.max(0, Math.floor((nowMs - s.lastUpdatedAt) / 1000)) : 0;
+        const areasTxt = (s.visitedAreas || []).map(v => `${v.area} (${v.time})`).join(" → ");
+        const popupHtml = `<b>${s.id} — ${s.name}</b><br>${detectAreaName(s.lat, s.lng)}<br><b>${Number(s.distanceKm || 0).toFixed(2)} km</b> · ${ageSec}s ago<br>${escapeHtml(areasTxt)}`;
+        if (adminMarkers[s.id]) adminMarkers[s.id].setLatLng([s.lat, s.lng]).bindPopup(popupHtml);
+        else adminMarkers[s.id] = L.marker([s.lat, s.lng]).addTo(adminMap).bindPopup(popupHtml);
+
+        const hue = `hsl(${(idx * 27) % 360}, 85%, 60%)`;
+        const pts = s.trail || [[s.lat, s.lng]];
+        if (adminPolylines[s.id]) adminPolylines[s.id].setLatLngs(pts);
+        else adminPolylines[s.id] = L.polyline(pts, { color: hue, weight: 3.5, opacity: 0.88 }).addTo(adminMap);
+      });
+    }
+
+    function simulateStaffMovement() {
+      fleet = loadFleet();
+      fleet.forEach((s, idx) => {
+        if (idx < 8) {
+          const targetSec = AREA_SECTORS[(idx + Math.floor(Math.random() * AREA_SECTORS.length)) % AREA_SECTORS.length];
+          const nextLat = Number((targetSec.lat + (Math.random() - 0.5) * 0.002).toFixed(6));
+          const nextLng = Number((targetSec.lng + (Math.random() - 0.5) * 0.002).toFixed(6));
+          s.trail = [...(s.trail || [[s.lat, s.lng]]), [nextLat, nextLng]].slice(-300);
+          s.lat = nextLat;
+          s.lng = nextLng;
+          s.active = true;
+          s.locError = false;
+          s.distanceKm = Number(computeTrailKm(s.trail).toFixed(2));
+          s.lastUpdatedAt = Date.now();
+          s.ping = new Date().toLocaleTimeString() + " (1s Live)";
+          recordAreaVisit(s, nextLat, nextLng);
+          prevLiveState[s.id] = true;
+        }
+      });
+      saveFleet(fleet, true);
+      renderAdminList();
+    }
+
+    function focusStaffOnAdminMap(id) {
+      const s = fleet.find(x => x.id === id);
+      if (!s || !adminMap) return;
+      if (adminPolylines[id] && adminPolylines[id].getLatLngs().length > 1) {
+        adminMap.fitBounds(adminPolylines[id].getBounds(), { padding: [30, 30] });
+      } else {
+        adminMap.setView([s.lat, s.lng], 16);
+      }
+      adminMarkers[id]?.openPopup();
+    }
+
+    function toggleStaffSim(id) {
+      fleet = loadFleet();
+      const s = fleet.find(x => x.id === id);
+      if (!s) return;
+      const wasLive = Boolean(s.active && !s.locError);
+      s.active = !wasLive;
+      s.locError = false;
+      s.lastUpdatedAt = Date.now();
+      s.ping = new Date().toLocaleTimeString() + (s.active ? " (1s Live)" : " (Off)");
+      saveFleet(fleet, true);
+      if (wasLive && !s.active) triggerAdminAlarm([s]);
+      prevLiveState[s.id] = s.active;
+      renderAdminList();
+    }
+
+    function renderAdminList() {
+      const q = (document.getElementById("staffSearch")?.value || "").toLowerCase().trim();
+      const mode = document.getElementById("filterMode")?.value || "ALL";
+      const nowMs = Date.now();
+
+      const activeList = fleet.filter(s => s.active && !s.locError);
+      const alertList = fleet.filter(s => s.locError || !s.active);
+      const totalDist = fleet.reduce((sum, s) => sum + Number(s.distanceKm || 0), 0);
+
+      document.getElementById("admActiveCount").textContent = activeList.length;
+      document.getElementById("admAlertCount").textContent = alertList.length;
+      document.getElementById("admTotalDist").textContent = `${totalDist.toFixed(2)} km`;
+
+      const filtered = fleet.filter(s => {
+        const isOk = Boolean(s.active && !s.locError);
+        if (mode === "ACTIVE" && !isOk) return false;
+        if (mode === "ALERT" && isOk) return false;
+        if (!q) return true;
+        const areaMatch = (s.visitedAreas || []).some(v => v.area.toLowerCase().includes(q));
+        return s.id.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || areaMatch;
+      });
+
+      const listEl = document.getElementById("adminStaffList");
+      listEl.innerHTML = "";
+
+      filtered.forEach(s => {
+        const isOk = Boolean(s.active && !s.locError);
+        const ageSec = s.lastUpdatedAt ? Math.max(0, Math.floor((nowMs - s.lastUpdatedAt) / 1000)) : 0;
+        let pillClass = "p-off";
+        let pillText = "OFF";
+        if (s.locError) { pillClass = "p-warn"; pillText = "GPS OFF"; }
+        else if (isOk) { pillClass = "p-live"; pillText = s.bgLeft ? `1S BG (${ageSec}s)` : `1S LIVE (${ageSec}s)`; }
+
+        const chipsHtml = (s.visitedAreas || [])
+          .map(v => `<span class="area-chip">📍 ${escapeHtml(v.area)} (${escapeHtml(v.time)})</span>`)
+          .join("");
+
+        const div = document.createElement("div");
+        div.className = "staff-row";
+        div.innerHTML = `
+          <div style="flex:1; min-width:260px;">
+            <strong>${escapeHtml(s.id)} — ${escapeHtml(s.name)}</strong>
+            <span class="pill ${pillClass}">${pillText}</span>
+            <div class="meta-line" style="margin-top:4px;">
+              <strong>${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}</strong> · <strong>${Number(s.distanceKm || 0).toFixed(2)} km</strong> · ${escapeHtml(s.ping)}
+            </div>
+            <div class="area-chips">${chipsHtml}</div>
+          </div>
+          <div class="toolbar">
+            <button type="button" class="btn-ghost btn-sm" onclick="focusStaffOnAdminMap('${s.id}')">📍 Map</button>
+            <button type="button" class="${isOk ? "btn-amber" : "btn-green"} btn-sm" onclick="toggleStaffSim('${s.id}')">${isOk ? "Off" : "Live"}</button>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+
+      syncAdminMapOverlays();
+    }
+
+    function logoutSession() {
+      stopTrackingLoops();
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      backToRoleScreen();
+    }
+
+    function reloginCurrentRole() {
+      const targetRole = currentRole || "STAFF";
+      stopTrackingLoops();
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+      openLoginForm(targetRole);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = String(text);
+      return div.innerHTML;
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const savedLang = localStorage.getItem(LANG_KEY);
+        if (savedLang === "en" || savedLang === "ne") currentLang = savedLang;
+      } catch (e) {}
+      applyTranslations();
+
+      await probeLocation();
+      renderAccessGate();
+
+      if (locationOn && backgroundOn) {
+        await acquireWakeLock();
+        playSplashAnimation();
+      } else {
+        showAccessGate();
+      }
+    });
+  </script>
+</body>
+  </html>
